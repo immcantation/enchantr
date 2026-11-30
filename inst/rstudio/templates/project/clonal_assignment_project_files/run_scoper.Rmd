@@ -5,7 +5,9 @@ if (sum(heavy_chains)>0) {
     if (params$model == "hierarchical") {
         if (all(db[[ singlecell ]] == T )) {
             cell_id <- 'cell_id'
+            split_light <- TRUE
         } else {
+            split_light <- FALSE
             db_light <- db %>% filter(!isHeavyChain(locus))
             cell_id <- NULL
             if (all(c(T,F) %in% db[[ singlecell ]])) {
@@ -24,7 +26,7 @@ if (sum(heavy_chains)>0) {
                                  cell_id=cell_id, 
                                  locus="locus", 
                                  only_heavy=TRUE, 
-                                 split_light=TRUE,
+                                 split_light=split_light,
                                  first=FALSE, 
                                  cdr3=FALSE, mod3=FALSE, 
                                  max_n=0, nproc=params$nproc,
