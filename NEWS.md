@@ -1,33 +1,104 @@
-Version 0.1.26.999 (unreleased)
+Version 0.1.26: Dec 2, 2026
 -----------------------------------
-General:
+New reports:
 
-+ Gzip output repertoires.
-+ Single-cell QC report: save the identified sequence contaminants across samples in a file for easy inspecting if `checkcontamination` is `TRUE`. 
-+ Single-cell QC report: add a parameter `removecontamination`. If both `checkcontamination` and `removecontamination` are `TRUE`, check sequence contaminants across samples and remove contaminated sequences from output repertoires. If `checkcontamination` is `TRUE` but `removecontamination` is `FALSE`, do not remove contaminated sequences from output repertoires. 
-+ Genotype report: `single_assignments` defaults to TRUE and keeps calls whose
-  alleles share one reference sequence; new `max_mu_freq` and
-  `unswitched_only` filters; with `method = "bayesian"`, genes with `k_diff` below
-  `min_confidence` (default 1) keep all their reference alleles; a table lists the
-  reference genes without a genotype.
-+ Repertoire analysis report: change default region definition for mutation frequency (SHM) analysis to IMGT_V. Also added a `mu_freq_region` parameter that allows passing any region for computing mutation frequency supported by shazam::observedMutations. If mutation frequency values are previously present in the dataset, these are overwritten.
-+ Unify genotype inference into a single `genotype` report supporting three methods,
-  selected with the `method` parameter: `bayesian` (TIgGER), `fraction` (TIgGER), and
-  `allele_based` (PIgLET). Each method's output is normalized onto a shared schema, and
-  the genotype plot is shaded by the method's confidence measure where one exists.
-  The `tigger_bayesian_genotype` report is kept as a separate report and its column
-  names are unchanged, but it now runs the same inference as `genotype` with
-  `method = "bayesian"`; its `sequence_count` and `clone_count` follow
-  `single_assignments` instead of counting single-assignment calls only.
++ Add an `annotation_qc` report (moved from nf-core/airrflow). It removes
+  sequences without a V call, accepts the IGI locus, rejects records with an
+  empty locus, and accepts several loci of one class as `pcr_target_locus`.
++ Add a `genotype` report that brings genotype inference together under one
+  `method` parameter: `bayesian` (TIgGER), `fraction` (TIgGER) and
+  `allele_based` (PIgLET). Each method's output is put into the same columns,
+  and the genotype plot is shaded by the method's confidence measure when the
+  method has one.
++ Add a RAbHIT haplotype inference report (`rabhit_haplotype`).
+
+Report changes:
+
++ Genotype report: `single_assignments` defaults to `TRUE` and keeps calls whose
+  alleles share one reference sequence. There are new `max_mu_freq` and
+  `unswitched_only` filters. With `method = "bayesian"`, genes whose `k_diff` is
+  below `min_confidence` (default 1) keep all their reference alleles. A new table
+  lists the reference genes that have no genotype.
++ Genotype plots are split by the `genotypeby` group as well as by locus or segment.
++ The `tigger_bayesian_genotype` report is still a separate report and keeps its
+  column names, but it now runs the same inference as `genotype` with
+  `method = "bayesian"`. Its `sequence_count` and `clone_count` now follow
+  `single_assignments` instead of counting only single-assignment calls.
++ Single-cell QC report: if `checkcontamination` is `TRUE`, the sequence
+  contaminants found across samples are saved to a file so you can inspect them.
++ Single-cell QC report: new `removecontamination` parameter. If both
+  `checkcontamination` and `removecontamination` are `TRUE`, sequence
+  contaminants are checked across samples and removed from the output
+  repertoires. If `checkcontamination` is `TRUE` but `removecontamination` is
+  `FALSE`, contaminated sequences are kept in the output repertoires.
++ Repertoire analysis report: the default region for mutation frequency (SHM)
+  analysis is now `IMGT_V`. A new `mu_freq_region` parameter accepts any region
+  that `shazam::observedMutations` supports. Mutation frequency values already
+  in the dataset are overwritten.
++ Repertoire analysis report: add V gene usage and isotype distribution plots,
+  and redesign the isotype plot.
++ Collapse duplicates report: new `num_fields` and `text_fields` parameters. They
+  name the numeric columns that are summed across duplicates and the text columns
+  whose unique values are merged. `consensus_count` and `duplicate_count` are
+  always summed if present.
++ Collapse duplicates: in single-cell data, `cell_id` is always added to the
+  collapsing groups.
++ Clonal assignment report: `hierarchicalClones` is called with
+  `split_light = FALSE` on bulk or mixed bulk and single-cell data. This can
+  change clone assignments compared with earlier versions.
++ Find threshold report: the distance plot is faceted by `cloneby`, and the
+  introduction has been rewritten.
++ Reassign alleles report: when a novel allele table is given, only sequences
+  assigned to a novel allele's parent allele are reassigned.
++ Reports are rendered as self-contained HTML.
++ Repertoires can be read from and written to `.tsv.gz`, and the output
+  repertoires are gzip-compressed.
+
+Breaking changes:
+
 + The `piglet_genotype` report is replaced by `genotype` with `method = "allele_based"`.
 + `infer_genotype()` has a new `method` argument in fourth position, before
   `genotypeby`, so calls that pass `genotypeby` by position must now name it.
   Its output columns `alleles` and `k_diff` are renamed to `candidate_alleles`
   and `confidence`.
-+ Add RAbHIT haplotype inference project.
-+ Add `piglet` and `rabhit` as suggested dependencies.
++ `reassignAllelesVDJ()` is no longer exported. Use `reassign_loci()` instead.
++ `findDuplicates()` no longer has a `dry` argument.
+
+Dependencies:
+
++ Remove the Rcpp dependency and the compiled code. Mutation counting now uses
+  `alakazam::seqMismatchCount`.
++ Raise the minimum versions: `alakazam >= 1.5.0`, `tigger >= 1.2.0`,
+  `plotly >= 4.12.0`.
++ Remove the temporary `ggplot2 <= 3.5.2` upper bound.
++ Add `patchwork` as a dependency.
++ Add `piglet (>= 1.5.2)` and `rabhit` as suggested dependencies. piglet is
+  installed from GitHub (`ayeletperes/piglet`).
++ Support airr 2.0.0. Column types are given with full names instead of
+  one-letter codes.
+
+Bug fixes:
+
 + Fix genotype plots being cropped when a segment contained only a few genes.
-+ Fix report rendering for Pandoc >=3.x.
++ Fix report rendering with Pandoc 3.x and later.
++ `dowser_lineage`: fix `consensus_count` being ignored because of white space.
+  Derive `locus` from `v_call` when the column is missing, and fix how the log
+  file name is chosen.
++ File size report: fix sample ID detection when one sample ID is a prefix of
+  another (e.g. `hc1` and `hc1_t1`).
++ `consoleLogsAsGraphs`: fix samples with identical input files being merged.
++ Chimera analysis report: fix writing gzipped files.
++ Fill `c_call` from the C region whatever the locus.
++ Convergence report: no longer fails when `clone_id` is missing or when only
+  one feature is plotted.
++ `select_clonal_representatives`: a sequence without a clone ID is its own
+  representative.
++ `tigger_upper_bound`: skip sequences without `v_germline_end`.
++ QC reports: the fail file is written only when it has rows.
+
+Contributors:
+
++ Add Ayelet Peres as an author.
 
 
 Version 0.1.25: May 11, 2026
